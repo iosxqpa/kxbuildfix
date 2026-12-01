@@ -21,6 +21,8 @@ type plugin struct {
 	Spm     bool // ships a Package.swift
 }
 
+var errNoPlugins = errors.New("工程没有插件")
+
 func flutterPluginsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "plugins [Flutter 工程目录]",
@@ -36,6 +38,10 @@ func flutterPluginsCmd() *cobra.Command {
 				return err
 			}
 			plugins, spmEnabled, err := readPlugins(root)
+			if errors.Is(err, errNoPlugins) {
+				fmt.Println("这个工程没有任何插件，不用装，也不用 kxbuildfix flutter spm-link。")
+				return nil
+			}
 			if err != nil {
 				return err
 			}
@@ -53,6 +59,10 @@ func readPlugins(root string) ([]plugin, bool, error) {
 	file := filepath.Join(root, ".flutter-plugins-dependencies")
 	data, err := os.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
+		// Flutter does not write the file for a project without any plugin.
+		if exists(filepath.Join(root, ".dart_tool", "package_config.json")) {
+			return nil, false, errNoPlugins
+		}
 		return nil, false, fmt.Errorf("没有 %s，先运行 kxbuild doctor %s", file, root)
 	}
 	if err != nil {
