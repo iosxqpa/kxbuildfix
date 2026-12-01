@@ -22,6 +22,7 @@ kxbuild 的位置依次取 `$KXBUILD`、`PATH`、`/opt/u/kxbuild/bin/kxbuild`。
 | `kxbuildfix flutter plugins [工程目录]` | 列出 iOS 插件各支持哪种装法（CocoaPods、Swift Package），判断能不能全部走 CocoaPods |
 | `kxbuildfix flutter spm-link [工程目录]` | 把 Flutter 生成的插件 Swift 包接进 iOS 工程 |
 | `kxbuildfix flutter spm-enable [Flutter SDK 目录]` | 改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包 |
+| `kxbuildfix flutter sdk-path [工程目录]` | 让工程里记的 Flutter SDK 路径跟上当前的 flutter |
 | `kxbuildfix appcaps ls <ipa\|app\|工程>` | 列出 App 和扩展：Bundle ID、扩展类型、签名里的能力、描述文件允许的能力；工程则列出每个 target 的 entitlements 文件和里面的能力。`-a` 显示基础项，`--json` 输出 JSON，`-c` 选工程配置（默认 Release） |
 | `kxbuildfix appcaps rm-ext <ipa> <扩展>...` | 从 ipa 里删掉扩展，写到 `<原名>-noext.ipa`（`-o` 指定）。扩展写目录名或 Bundle ID，删完用 `kxsign sign` 重新签 |
 | `kxbuildfix appcaps rm-cap <工程> <能力>...` | 从工程的 entitlements 文件里删掉能力，所有配置用到的文件都改。可用简称 `app-groups`、`push`、`associated-domains`、`icloud`、`siri`；`--all` 全删，`-t` 只改某个 target，`-n` 只看不改 |
@@ -60,6 +61,12 @@ Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的插件�
 - 改完后重新 `kxbuild doctor <工程>`，再运行 `kxbuildfix flutter spm-link`。
 - 找不到那处代码（如 3.47.x）会报「这个版本可能不需要改」，不改任何东西。
 - 还原：在 SDK 目录里 `git checkout packages/flutter_tools/lib/src/xcode_project.dart`。
+
+### flutter sdk-path
+
+工程的 `ios/Flutter/Generated.xcconfig` 等三个生成文件里记着 `FLUTTER_ROOT`，编译时实际用的是它指的那个 SDK。换了 Flutter 版本后重新 `flutter pub get`（`kxbuild doctor` 也是它）不一定会改：Flutter 只比时间，这些文件比当前 Flutter 工具的编译时间新就不重写，不看里面的路径对不对。
+
+这个命令比较「工程里记的」和「当前 `flutter` 所在的 SDK」，不一样就删掉 `Generated.xcconfig` 再运行 `flutter pub get`，三个文件会一起重新生成。`-n` 只看不改，不一样时退出码是 1。
 
 ### appcaps
 
