@@ -122,7 +122,11 @@ func printPlugins(plugins []plugin, spmEnabled bool) bool {
 		fmt.Printf("，另有 %d 个只有 Dart 代码、不用装", dartOnly)
 	}
 	fmt.Println("。")
-	fmt.Printf("这个工程现在：Swift Package %s。\n", map[bool]string{true: "已启用", false: "没启用"}[spmEnabled])
+	if spmEnabled {
+		fmt.Println("这个工程现在：Swift Package 已启用。")
+	} else {
+		fmt.Println("这个工程现在：Swift Package 没启用。不是自己在 pubspec.yaml 里关的话，是这个版本的 Flutter 没被改好，运行 kxbuildfix flutter spm-enable。")
+	}
 	if len(podsOnly) > 0 {
 		fmt.Printf("只支持 CocoaPods（启用 Swift Package 后仍要 pod install）：%s\n", strings.Join(podsOnly, "、"))
 	}
