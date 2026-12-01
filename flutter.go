@@ -20,7 +20,7 @@ func flutterCmd() *cobra.Command {
 Flutter 插件的 iOS 代码有两种装法：Swift Package（新，默认）和 CocoaPods（老）。
 Mac 上 flutter build ios 会自动把工程改好，Windows、Linux 上没有这一步，这里的命令补上。`,
 	}
-	cmd.AddCommand(flutterPluginsCmd(), flutterSpmLinkCmd(), flutterSpmEnableCmd(), flutterSdkPathCmd())
+	cmd.AddCommand(flutterPluginsCmd(), flutterSpmLinkCmd(), flutterSpmEnableCmd(), flutterSdkPathCmd(), flutterShToBashCmd())
 	return cmd
 }
 
