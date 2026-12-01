@@ -128,7 +128,7 @@ func printPlugins(plugins []plugin, spmEnabled bool) bool {
 	}
 	if len(spmOnly) > 0 {
 		fmt.Printf("只支持 Swift Package：%s\n", strings.Join(spmOnly, "、"))
-		fmt.Println("结论：不能全部走 CocoaPods，要用 Swift Package（buildfix flutter spm-link）。")
+		fmt.Println("结论：不能全部走 CocoaPods，要用 Swift Package（kxbuildfix flutter spm-link）。")
 		return false
 	}
 	fmt.Println("结论：可以全部走 CocoaPods（pubspec.yaml 里关掉 Swift Package 后 pod install）。")

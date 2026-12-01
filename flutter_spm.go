@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"kxbuildfix/internal/kx"
 
 	"github.com/spf13/cobra"
 )
@@ -49,7 +52,7 @@ func spmLink(root string) error {
 	if strings.Contains(string(pbxproj), pluginPackage) {
 		fmt.Println("工程已经引用了插件包")
 	} else {
-		out, err := exec.Command(kxbuild(), "project", "add-package", "-P", proj, "-t", "Runner", "--path", pkg).CombinedOutput()
+		out, err := exec.Command(kx.Build(), "project", "add-package", "-P", proj, "-t", "Runner", "--path", pkg).CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("kxbuild project add-package 失败：%w\n%s", err, out)
 		}
@@ -71,27 +74,11 @@ func spmLink(root string) error {
 
 var runnerBlueprint = regexp.MustCompile(`BlueprintIdentifier = "([0-9A-F]+)"\s+BuildableName = "Runner\.app"`)
 
-// The build pre-action `flutter build ios` adds to the scheme; %s is the
-// blueprint identifier of the Runner target.
-const prepareAction = `      <PreActions>
-         <ExecutionAction
-            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
-            <ActionContent
-               title = "Run Prepare Flutter Framework Script"
-               scriptText = "/bin/sh &quot;$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; prepare&#10;">
-               <EnvironmentBuildable>
-                  <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "%s"
-                     BuildableName = "Runner.app"
-                     BlueprintName = "Runner"
-                     ReferencedContainer = "container:Runner.xcodeproj">
-                  </BuildableReference>
-               </EnvironmentBuildable>
-            </ActionContent>
-         </ExecutionAction>
-      </PreActions>
-`
+// The build pre-action `flutter build ios` adds to the scheme;
+// RUNNER_BLUEPRINT_ID stands for the blueprint identifier of the Runner target.
+//
+//go:embed flutter_prepare_action.xml
+var prepareAction string
 
 // addPrepareAction adds the pre-action to the scheme's build action unless it
 // is already there, and reports whether the file changed.
@@ -113,7 +100,7 @@ func addPrepareAction(scheme string) (bool, error) {
 		return false, fmt.Errorf("在 %s 里找不到 <BuildActionEntries>", scheme)
 	}
 	lineStart := strings.LastIndex(text[:entries], "\n") + 1
-	text = text[:lineStart] + fmt.Sprintf(prepareAction, id[1]) + text[lineStart:]
+	text = text[:lineStart] + strings.Replace(prepareAction, "RUNNER_BLUEPRINT_ID", id[1], 1) + text[lineStart:]
 	return true, os.WriteFile(scheme, []byte(text), 0o644)
 }
 
@@ -127,7 +114,7 @@ Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的 ` + plu
 接上包后还是报 module 'xxx' not found。本命令改 Flutter 工具里的那一处判断，并让工具下次运行时重新编译。
 
 不写目录就用当前 flutter 命令所在的 SDK。每个 Flutter 版本只用运行一次。
-改完后重新 kxbuild doctor，再运行 buildfix flutter spm-link。
+改完后重新 kxbuild doctor，再运行 kxbuildfix flutter spm-link。
 还原：在 SDK 目录里 git checkout ` + xcodeProjectDart,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

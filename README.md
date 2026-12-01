@@ -1,24 +1,32 @@
-# buildfix
+# kxbuildfix
 
-检查、修复开源项目，让它能在 Windows、Linux 上用 kxbuild 编译 iOS。一个技术栈一个命令，下面的子命令是这个技术栈的检查和修复。修复都可以重复运行，不会重复改。
+检查、修复开源项目，让它能在 Windows、Linux 上用 kxbuild 编译 iOS。
+
+- 一个技术栈一个命令（现在有 `flutter`），下面的子命令是这个技术栈的检查和修复，都可以重复运行，不会重复改。
+- 和技术栈无关的工具各是一个命令、一个子包（现在有 `appcaps`）。
 
 ## 编译
 
 需要 Go 1.27.4。
 
 ```bash
-go build -o buildfix .
+go build -o kxbuildfix .
 ```
+
+kxbuild 的位置依次取 `$KXBUILD`、`PATH`、`/opt/u/kxbuild/bin/kxbuild`。
 
 ## 命令
 
 | 命令 | 做什么 |
 |---|---|
-| `buildfix flutter plugins [工程目录]` | 列出 iOS 插件各支持哪种装法（CocoaPods、Swift Package），判断能不能全部走 CocoaPods |
-| `buildfix flutter spm-link [工程目录]` | 把 Flutter 生成的插件 Swift 包接进 iOS 工程 |
-| `buildfix flutter spm-enable [Flutter SDK 目录]` | 改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包 |
+| `kxbuildfix flutter plugins [工程目录]` | 列出 iOS 插件各支持哪种装法（CocoaPods、Swift Package），判断能不能全部走 CocoaPods |
+| `kxbuildfix flutter spm-link [工程目录]` | 把 Flutter 生成的插件 Swift 包接进 iOS 工程 |
+| `kxbuildfix flutter spm-enable [Flutter SDK 目录]` | 改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包 |
+| `kxbuildfix appcaps ls <ipa\|app\|工程>` | 列出 App 和扩展：Bundle ID、扩展类型、签名里的能力、描述文件允许的能力；工程则列出每个 target 的 entitlements 文件和里面的能力。`-a` 显示基础项，`--json` 输出 JSON，`-c` 选工程配置（默认 Release） |
+| `kxbuildfix appcaps rm-ext <ipa> <扩展>...` | 从 ipa 里删掉扩展，写到 `<原名>-noext.ipa`（`-o` 指定）。扩展写目录名或 Bundle ID，删完用 `kxsign sign` 重新签 |
+| `kxbuildfix appcaps rm-cap <工程> <能力>...` | 从工程的 entitlements 文件里删掉能力，所有配置用到的文件都改。可用简称 `app-groups`、`push`、`associated-domains`、`icloud`、`siri`；`--all` 全删，`-t` 只改某个 target，`-n` 只看不改 |
 
-工程目录不写就是当前目录。每个命令的详细说明用 `--help` 看。
+Flutter 工程目录不写就是当前目录。每个命令的详细说明用 `--help` 看。
 
 ### flutter plugins
 
@@ -27,7 +35,7 @@ go build -o buildfix .
 有插件不支持 CocoaPods 时退出码是 1。
 
 ```
-$ buildfix flutter plugins op/flutter-tetris
+$ kxbuildfix flutter plugins op/flutter-tetris
 插件                      版本   CocoaPods  Swift Package
 audioplayers_darwin       6.3.0  支持       支持
 path_provider_foundation  2.4.2  支持       支持
@@ -44,17 +52,41 @@ path_provider_foundation  2.4.2  支持       支持
 1. Runner 工程引用 `ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage`（通过 `kxbuild project add-package`）。
 2. Runner 的 scheme 在编译前先准备 Flutter.framework。
 
-kxbuild 的位置取 `$KXBUILD`、PATH，再取 `/opt/u/kxbuild/bin/kxbuild`。
-
 ### flutter spm-enable
 
 Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的插件包里没有插件。这个命令改 `packages/flutter_tools/lib/src/xcode_project.dart` 里的那一处判断，并删掉工具的缓存，下次运行 `flutter` 时会重新编译一次。
 
 - 不写目录就用当前 `flutter` 命令所在的 SDK；每个 Flutter 版本只用运行一次。
-- 改完后重新 `kxbuild doctor <工程>`，再运行 `buildfix flutter spm-link`。
+- 改完后重新 `kxbuild doctor <工程>`，再运行 `kxbuildfix flutter spm-link`。
 - 找不到那处代码（如 3.47.x）会报「这个版本可能不需要改」，不改任何东西。
 - 还原：在 SDK 目录里 `git checkout packages/flutter_tools/lib/src/xcode_project.dart`。
 
-## 加一个技术栈
+### appcaps
 
-新建 `<技术栈>.go`，写一个返回 `*cobra.Command` 的函数，在 `main.go` 里 `root.AddCommand(...)`。
+查看、移除 iOS App 的扩展（小组件、分享扩展、Watch App 等）和能力（entitlements）。
+
+工程可以给 `.xcodeproj`、`.xcworkspace`，或含 `ios/` 的 Flutter 目录。工程设置通过 `kxbuild project settings dump` 读取。
+
+ipa 的能力由签名时的描述文件决定，`kxsign sign` 会按描述文件重写，所以 `rm-cap` 只改工程；要去掉 ipa 的某项能力，换一个没有这项能力的描述文件重新签。
+
+#### 删掉之后 App 还能不能用
+
+看作者怎么写，不看能力本身。系统只决定缺了能力时 API 怎么失败（返回 nil、返回错误、抛异常），缺了扩展时那个入口不出现；App 是照常用、少一个功能、用到时崩，还是一打开就崩，取决于作者有没有把它当可选功能处理。
+
+pixez-flutter 是处理得当的例子：App Group 只给桌面小组件和主 App 共享数据，代码里拿不到共享目录就跳过。签名丢掉 App Group 后主 App 一切正常，小组件是黑的；把小组件扩展删掉，App 照常用，只是没有小组件。
+
+反过来，数据库放在 App Group 目录里、启动时就打开，或者用 `!`、`fatalError` 处理拿不到的情况，去掉后就会崩。怎么判断、各种能力和扩展对应什么功能，见 [references/ios/0003-能力与扩展.md](../../references/ios/0003-能力与扩展.md) 第 09–11 节。删之前先 `ls` 看清楚有什么，删之后装上把功能点一遍。
+
+#### 例：不要小组件，签名、安装
+
+```bash
+kxbuildfix appcaps ls ios/build/app-release.ipa
+kxbuildfix appcaps rm-ext ios/build/app-release.ipa TinkerExtension
+kxsign sign ios/build/app-release-noext.ipa
+```
+
+## 加一个命令
+
+- 技术栈：新建 `<技术栈>.go`，写一个返回 `*cobra.Command` 的函数，在 `main.go` 里 `root.AddCommand(...)`。
+- 独立的工具：新建子包，导出 `Cmd() *cobra.Command`，同样加进 `main.go`。
+- 找 kxbuild 用 `internal/kx`。

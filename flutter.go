@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
@@ -40,16 +39,4 @@ func projectArg(args []string) (string, error) {
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
-}
-
-// kxbuild locates the kxbuild executable: $KXBUILD, PATH, then the default
-// install location.
-func kxbuild() string {
-	if p := os.Getenv("KXBUILD"); p != "" {
-		return p
-	}
-	if p, err := exec.LookPath("kxbuild"); err == nil {
-		return p
-	}
-	return "/opt/u/kxbuild/bin/kxbuild"
 }
