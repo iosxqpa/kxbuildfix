@@ -60,7 +60,7 @@ func readPlugins(root string) ([]plugin, bool, error) {
 	data, err := os.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
 		// Flutter does not write the file for a project without any plugin.
-		if exists(filepath.Join(root, ".dart_tool", "package_config.json")) {
+		if dependenciesResolved(root) {
 			return nil, false, errNoPlugins
 		}
 		return nil, false, fmt.Errorf("没有 %s，先运行 kxbuild doctor %s", file, root)
@@ -94,6 +94,26 @@ func readPlugins(root string) ([]plugin, bool, error) {
 		plugins = append(plugins, pl)
 	}
 	return plugins, deps.SpmEnabled.Ios, nil
+}
+
+// dependenciesResolved reports whether `flutter pub get` has run for the
+// project. In a pub workspace the package config is in the workspace root, a
+// parent directory.
+func dependenciesResolved(root string) bool {
+	dir, err := filepath.Abs(root)
+	if err != nil {
+		return false
+	}
+	for {
+		if exists(filepath.Join(dir, ".dart_tool", "package_config.json")) {
+			return true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return false
+		}
+		dir = parent
+	}
 }
 
 // pluginVersion takes the version from a pub cache directory name
