@@ -38,7 +38,7 @@ func Cmd() *cobra.Command {
 		Long: `查看、移除 iOS App 的扩展和能力（entitlements）。
 
 路径可以是 .ipa、.app，或 Xcode 工程（.xcodeproj、.xcworkspace、含 ios/ 的 Flutter 目录）。
-工程的设置通过 kxbuild 读取，kxbuild 的位置取 $KXBUILD、PATH，再取 /opt/u/kxbuild/bin/kxbuild。`,
+工程的设置通过 kxbuild 读取，kxbuild 的位置先取 $KXBUILD，没设就在 PATH 里找。`,
 	}
 	cmd.AddCommand(lsCmd(), rmExtCmd(), rmCapCmd())
 	return cmd

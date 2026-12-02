@@ -13,7 +13,7 @@
 go build -o kxbuildfix .
 ```
 
-kxbuild 的位置依次取 `$KXBUILD`、`PATH`、`/opt/u/kxbuild/bin/kxbuild`。
+kxbuild 的位置先取环境变量 `$KXBUILD`，没设就在 `PATH` 里找。
 
 ## 命令
 

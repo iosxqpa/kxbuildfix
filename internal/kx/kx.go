@@ -6,8 +6,8 @@ import (
 	"os/exec"
 )
 
-// Build returns the kxbuild executable: $KXBUILD, PATH, then the default
-// install location.
+// Build returns the kxbuild executable: $KXBUILD, then PATH. When neither has
+// it, the bare name is returned so that running it reports "not found".
 func Build() string {
 	if p := os.Getenv("KXBUILD"); p != "" {
 		return p
@@ -15,5 +15,5 @@ func Build() string {
 	if p, err := exec.LookPath("kxbuild"); err == nil {
 		return p
 	}
-	return "/opt/u/kxbuild/bin/kxbuild"
+	return "kxbuild"
 }
