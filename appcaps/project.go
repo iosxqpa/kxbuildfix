@@ -1,6 +1,7 @@
 package appcaps
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -102,8 +103,13 @@ func listTargets(xcodeproj, config string) ([]Target, error) {
 	if err != nil {
 		return nil, fmt.Errorf("kxbuild project settings dump 失败：%v\n%s", err, stderr.String())
 	}
+	// kxbuild may print warnings (e.g. a missing Pods.xcodeproj) before the JSON.
+	start := bytes.IndexByte(out, '{')
+	if start < 0 {
+		return nil, fmt.Errorf("kxbuild 的输出里没有 JSON：\n%s", out)
+	}
 	var d settingsDump
-	if err := json.Unmarshal(out, &d); err != nil {
+	if err := json.Unmarshal(out[start:], &d); err != nil {
 		return nil, fmt.Errorf("读 kxbuild 输出：%w", err)
 	}
 	if config == "" {
