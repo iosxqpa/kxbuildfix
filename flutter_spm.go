@@ -24,9 +24,9 @@ func flutterSpmLinkCmd() *cobra.Command {
 
 做两处改动：
   1. Runner 工程引用 ios/Flutter/ephemeral/Packages/` + pluginPackage + `
-  2. Runner 的 scheme 在编译前先准备 Flutter.framework
+  2. Runner 的 scheme 里 Build 的前置动作（Pre-actions）加一段 Run Script，编译前先准备 Flutter.framework
 
-先运行 kxbuild doctor 生成这个包，再运行本命令。
+用旧版 Flutter 建的工程才需要。先运行 kxbuild doctor（它运行的 flutter pub get 生成这个包），再运行本命令。
 
 见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程`,
 		Args: cobra.MaximumNArgs(1),

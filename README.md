@@ -56,9 +56,9 @@ path_provider_foundation  2.4.2  支持       支持
 改两处：
 
 1. Runner 工程引用 `ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage`（通过 `kxbuild project add-package`）。
-2. Runner 的 scheme 在编译前先准备 Flutter.framework。
+2. Runner 的 scheme 里，Build 的前置动作（Pre-actions）加一段 Run Script「Run Prepare Flutter Framework Script」，编译前先准备 Flutter.framework。
 
-先 `kxbuild doctor <工程>` 生成插件包，再运行 `kxbuildfix flutter spm-link <工程>`。
+用旧版 Flutter 建的工程才需要，新版 Flutter 新建的工程本来就有这两样，运行了也不会重复加。先 `kxbuild doctor <工程>`（它运行的 `flutter pub get` 生成插件包），再运行 `kxbuildfix flutter spm-link <工程>`。
 
 为什么要这样改见博客的[插件没有接进 iOS 工程](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程)。
 
@@ -75,9 +75,11 @@ path_provider_foundation  2.4.2  支持       支持
 
 ### flutter sdk-path
 
-工程的 `ios/Flutter/Generated.xcconfig` 等三个生成文件里记着 `FLUTTER_ROOT`，编译时实际用的是它指的那个 SDK。换了 Flutter 版本后重新 `flutter pub get`（`kxbuild doctor` 也是它）不一定会改：Flutter 只比时间，这些文件比当前 Flutter 工具的编译时间新就不重写，不看里面的路径对不对。
+换了 Flutter 版本后，编译还在用旧版本：编译用的是工程 `ios/Flutter/Generated.xcconfig` 里记的 `FLUTTER_ROOT`，而重新 `flutter pub get` 不一定会重写它。
 
-这个命令比较「工程里记的」和「当前 `flutter` 所在的 SDK」，不一样就删掉 `Generated.xcconfig` 再运行 `flutter pub get`，三个文件会一起重新生成。`-n` 只看不改，不一样时退出码是 1。
+这个命令比较「工程里记的」和「当前 `flutter` 所在的 SDK」，不一样就删掉 `Generated.xcconfig` 再运行 `flutter pub get`，三个记着路径的文件会一起重新生成。`-n` 只看不改，不一样时退出码是 1。
+
+为什么见博客的[换了 Flutter 版本，编译还在用旧的](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#换了-flutter-版本编译还在用旧的)。
 
 ### flutter sh-to-bash
 

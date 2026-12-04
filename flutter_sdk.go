@@ -20,7 +20,9 @@ func flutterSdkPathCmd() *cobra.Command {
 
 比较工程的 ios/Flutter/Generated.xcconfig 里记的 FLUTTER_ROOT 和当前 flutter 所在的 SDK，
 不一样就删掉 Generated.xcconfig 再运行 flutter pub get，三个生成文件会一起重新生成。
-换了 Flutter 版本后运行。`,
+换了 Flutter 版本后运行（编译用的是工程里记的这个）。
+
+见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/#换了-flutter-版本编译还在用旧的`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := projectArg(args)
