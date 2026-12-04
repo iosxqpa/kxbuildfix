@@ -26,7 +26,8 @@ func flutterSpmLinkCmd() *cobra.Command {
   1. Runner 工程引用 ios/Flutter/ephemeral/Packages/` + pluginPackage + `
   2. Runner 的 scheme 里 Build 的前置动作（Pre-actions）加一段 Run Script，编译前先准备 Flutter.framework
 
-用旧版 Flutter 建的工程才需要。先运行 kxbuild doctor（它运行的 flutter pub get 生成这个包），再运行本命令。
+用旧版 Flutter 建的工程才需要。kxbuild 1.0.2026120416 起 doctor 自己会做这两处，用新版 kxbuild 就不需要这个命令；已经有的不会重复加。
+用较早的 kxbuild 时：先运行 kxbuild doctor（它运行的 flutter pub get 生成这个包），再运行本命令。
 
 见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程`,
 		Args: cobra.MaximumNArgs(1),
@@ -113,6 +114,7 @@ func flutterSpmEnableCmd() *cobra.Command {
 		Long: `改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包，解决 Flutter 3.50 上 spm-link 之后还报 module 'xxx' not found。
 
 改 Flutter 工具里的一处判断，并让工具下次运行时重新编译。
+kxbuild 1.0.2026120416 起 doctor 自己会改这一处，用新版 kxbuild 就不需要这个命令；遇到 kxbuild 改过的会直接跳过。
 不写目录就用当前 flutter 命令所在的 SDK。每个 Flutter 版本只用运行一次。
 改完后重新 kxbuild doctor，再运行 kxbuildfix flutter spm-link。
 还原：在 SDK 目录里 git checkout ` + xcodeProjectDart + `
@@ -137,6 +139,7 @@ func flutterSpmEnableCmd() *cobra.Command {
 const (
 	xcodeProjectDart = "packages/flutter_tools/lib/src/xcode_project.dart"
 	spmEnabledReturn = "return globals.platform.isWindows || globals.platform.isLinux;"
+	kxbuildMarker    = "Swift packages without Xcode"
 )
 
 var spmDisabledReturn = regexp.MustCompile(`(if \(xcode == null \|\| !xcode\.isInstalled\) \{\s*)return false;`)
@@ -153,6 +156,11 @@ func spmEnable(sdk string) error {
 	text := string(data)
 	if strings.Contains(text, spmEnabledReturn) {
 		fmt.Println("已经改过：" + sdk)
+		return nil
+	}
+	// kxbuild 1.0.2026120416 起，doctor 自己会改这一处（把判断改成 if (false /* Swift packages without Xcode */)）
+	if strings.Contains(text, kxbuildMarker) {
+		fmt.Println("kxbuild 已经改过，不用再改：" + sdk)
 		return nil
 	}
 	loc := spmDisabledReturn.FindStringSubmatchIndex(text)
