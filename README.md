@@ -20,8 +20,6 @@ kxbuild 的位置先取环境变量 `$KXBUILD`，没设就在 `PATH` 里找。
 | 命令 | 做什么 |
 |---|---|
 | `kxbuildfix flutter plugins [工程目录]` | 列出 iOS 插件各支持哪种装法（CocoaPods、Swift Package），判断能不能全部走 CocoaPods |
-| `kxbuildfix flutter spm-link [工程目录]` | 把 Flutter 生成的插件 Swift 包接进 iOS 工程（kxbuild 1.0.2026120416 起 doctor 自己会做） |
-| `kxbuildfix flutter spm-enable [Flutter SDK 目录]` | 改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包（kxbuild 1.0.2026120416 起 doctor 自己会做） |
 | `kxbuildfix flutter sdk-path [工程目录]` | 让工程里记的 Flutter SDK 路径跟上当前的 flutter |
 | `kxbuildfix flutter sh-to-bash [工程目录]` | 把插件里用 sh 运行 bash 脚本的地方改成用 bash（带 Rust 的插件常见） |
 | `kxbuildfix appcaps ls <ipa\|app\|工程>` | 列出 App 和扩展：Bundle ID、扩展类型、签名里的能力、描述文件允许的能力；工程则列出每个 target 的 entitlements 文件和里面的能力。`-a` 显示基础项，`--json` 输出 JSON，`-c` 选工程配置（默认 Release） |
@@ -48,36 +46,6 @@ path_provider_foundation  2.4.2  支持       支持
 这个工程现在：Swift Package 已启用。
 结论：可以全部走 CocoaPods（pubspec.yaml 里关掉 Swift Package 后 pod install）。
 ```
-
-### flutter spm-link
-
-> [!NOTE]
-> kxbuild 1.0.2026120416 起，`kxbuild doctor` 自己会做这两处（输出 `Added the Flutter plugins' Swift package to the Xcode project`），用新版 kxbuild 就不需要这个命令。
-
-解决 `module 'xxx' not found`（引号里是插件名），以及接上包之后的 `unable to resolve module dependency: 'Flutter'`。
-
-改两处：
-
-1. Runner 工程引用 `ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage`（通过 `kxbuild project add-package`）。
-2. Runner 的 scheme 里，Build 的前置动作（Pre-actions）加一段 Run Script「Run Prepare Flutter Framework Script」，编译前先准备 Flutter.framework。
-
-用旧版 Flutter 建的工程才需要，新版 Flutter 新建的工程本来就有这两样，运行了也不会重复加。先 `kxbuild doctor <工程>`（它运行的 `flutter pub get` 生成插件包），再运行 `kxbuildfix flutter spm-link <工程>`。
-
-为什么要这样改见博客的[插件没有接进 iOS 工程](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程)。
-
-### flutter spm-enable
-
-> [!NOTE]
-> kxbuild 1.0.2026120416 起，`kxbuild doctor` 在 Flutter 3.50.x 上也能改好这一处，用新版 kxbuild 就不需要这个命令。遇到 kxbuild 改过的 SDK，这个命令会提示「kxbuild 已经改过」并跳过。
-
-解决 Flutter 3.50 上运行过 `spm-link` 还是报 `module 'xxx' not found`（生成的插件包里没有插件）。
-
-这个命令改 Flutter SDK 里 `packages/flutter_tools/lib/src/xcode_project.dart` 的一处判断，并删掉工具的缓存，下次运行 `flutter` 时会重新编译一次。为什么要这样改见博客的[Flutter 3.50 的插件包是空的](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#flutter-350-的插件包是空的)。
-
-- 不写目录就用当前 `flutter` 命令所在的 SDK；每个 Flutter 版本只用运行一次。
-- 改完后重新 `kxbuild doctor <工程>`，再运行 `kxbuildfix flutter spm-link`。
-- 找不到那处代码（如 3.47.x，kxbuild 一直能改好）会报「这个版本可能不需要改」，不改任何东西。
-- 还原：在 SDK 目录里 `git checkout packages/flutter_tools/lib/src/xcode_project.dart`。
 
 ### flutter sdk-path
 
@@ -128,6 +96,17 @@ kxbuildfix appcaps ls ios/build/app-release.ipa
 kxbuildfix appcaps rm-ext ios/build/app-release.ipa TinkerExtension
 kxsign sign ios/build/app-release-noext.ipa
 ```
+
+## 已废弃的命令
+
+`flutter spm-link`、`flutter spm-enable` 已经去掉：kxbuild 1.0.2026120416 起，`kxbuild doctor` 自己会做这两件事。遇到下面的报错，先把 kxbuild 更新到这个版本以上，再 `kxbuild doctor <工程>`。代码留在 `flutter_spm.go`，没有注册成命令。
+
+| 原来的命令 | 原来解决什么 | 现在 |
+|---|---|---|
+| `flutter spm-link` | 用旧版 Flutter 建的工程没接入插件包，报 `module 'xxx' not found`、`unable to resolve module dependency: 'Flutter'` | doctor 会把插件包接进工程，并在 scheme 的 Build 前置动作里加准备 Flutter.framework 的脚本（输出 `Added the Flutter plugins' Swift package to the Xcode project`） |
+| `flutter spm-enable` | Flutter 3.50.x 上生成的插件包是空的，接上包还是报 `module 'xxx' not found` | doctor 在 3.50.x 上也能改好 Flutter 工具里的那一处判断 |
+
+原因见博客的[插件没有接进 iOS 工程](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程)、[Flutter 3.50 的插件包是空的](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#flutter-350-的插件包是空的)。
 
 ## 加一个命令
 

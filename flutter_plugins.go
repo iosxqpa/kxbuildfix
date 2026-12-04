@@ -39,7 +39,7 @@ func flutterPluginsCmd() *cobra.Command {
 			}
 			plugins, spmEnabled, err := readPlugins(root)
 			if errors.Is(err, errNoPlugins) {
-				fmt.Println("这个工程没有任何插件，不用装，也不用 kxbuildfix flutter spm-link。")
+				fmt.Println("这个工程没有任何插件，不用装，也不用接插件包。")
 				return nil
 			}
 			if err != nil {
@@ -155,14 +155,14 @@ func printPlugins(plugins []plugin, spmEnabled bool) bool {
 	if spmEnabled {
 		fmt.Println("这个工程现在：Swift Package 已启用。")
 	} else {
-		fmt.Println("这个工程现在：Swift Package 没启用。不是自己在 pubspec.yaml 里关的话，是这个版本的 Flutter 没被改好，运行 kxbuildfix flutter spm-enable。")
+		fmt.Println("这个工程现在：Swift Package 没启用。不是自己在 pubspec.yaml 里关的话，是这个版本的 Flutter 没被 kxbuild 改好：先更新 kxbuild（1.0.2026120416 起能改好 3.50.x），再 kxbuild doctor。")
 	}
 	if len(podsOnly) > 0 {
 		fmt.Printf("只支持 CocoaPods（启用 Swift Package 后仍要 pod install）：%s\n", strings.Join(podsOnly, "、"))
 	}
 	if len(spmOnly) > 0 {
 		fmt.Printf("只支持 Swift Package：%s\n", strings.Join(spmOnly, "、"))
-		fmt.Println("结论：不能全部走 CocoaPods，要用 Swift Package（kxbuildfix flutter spm-link）。")
+		fmt.Println("结论：不能全部走 CocoaPods，要用 Swift Package（kxbuild doctor 会把插件包接进工程）。")
 		return false
 	}
 	fmt.Println("结论：可以全部走 CocoaPods（pubspec.yaml 里关掉 Swift Package 后 pod install）。")

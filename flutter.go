@@ -19,7 +19,8 @@ func flutterCmd() *cobra.Command {
 
 报错和原因见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/`,
 	}
-	cmd.AddCommand(flutterPluginsCmd(), flutterSpmLinkCmd(), flutterSpmEnableCmd(), flutterSdkPathCmd(), flutterShToBashCmd())
+	// spm-link、spm-enable 已废弃：kxbuild 1.0.2026120416 起 doctor 自己会做，代码留在 flutter_spm.go，不再注册
+	cmd.AddCommand(flutterPluginsCmd(), flutterSdkPathCmd(), flutterShToBashCmd())
 	return cmd
 }
 

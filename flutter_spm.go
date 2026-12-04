@@ -16,6 +16,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// 已废弃：kxbuild 1.0.2026120416 起，kxbuild doctor 自己会把插件包接进工程（spm-link 做的事），
+// 在 Flutter 3.50.x 上也能改好 xcode_project.dart（spm-enable 做的事）。
+// 这两个命令不再注册到 flutter 下，代码留着备查。
+
 func flutterSpmLinkCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "spm-link [Flutter 工程目录]",
