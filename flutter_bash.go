@@ -16,12 +16,10 @@ func flutterShToBashCmd() *cobra.Command {
 		Short: "把插件里用 sh 运行 bash 脚本的地方改成用 bash",
 		Long: `把插件里用 sh 运行 bash 脚本的地方改成用 bash，解决 build_pod.sh: Syntax error: "(" unexpected。
 
-带 Rust 的插件多半用 cargokit 编译，它的脚本是写给 bash 的，调用时写的是 sh "xxx.sh"。
-Mac 上 /bin/sh 运行的就是 bash，不是项目写错了；Ubuntu 上 /usr/bin/sh 指向 dash，不认 bash 的写法。
-更简单的办法是让 sh 指向 bash（sudo ln -sf bash /usr/bin/sh），就不用这个命令了。
+在工程的每个 iOS 插件里找 podspec 和 cargokit/build_pod.sh，把 sh "$变量/xxx.sh" 改成 bash "$变量/xxx.sh"。
+插件在 pub 缓存里的也会改，改的是缓存里那一份。改完重新 pod install。
 
-本命令在工程的每个 iOS 插件里找 podspec 和 cargokit/build_pod.sh，把 sh "$变量/xxx.sh" 改成 bash "$变量/xxx.sh"。
-插件在 pub 缓存里的也会改，改的是缓存里那一份。改完重新 pod install。`,
+见 https://iosxqpa.github.io/blog/ios-build-without-mac-errors/#ubuntu-上的-sh-不是-bash`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := projectArg(args)

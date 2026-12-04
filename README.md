@@ -30,6 +30,8 @@ kxbuild 的位置先取环境变量 `$KXBUILD`，没设就在 `PATH` 里找。
 
 Flutter 工程目录不写就是当前目录。每个命令的详细说明用 `--help` 看。
 
+下面每个命令写的是解决什么报错、做了什么、怎么用；报错的原因写在博客的两篇文章里：[Flutter 特有的报错](https://iosxqpa.github.io/blog/flutter-apps-without-mac/)、[和技术栈无关的报错](https://iosxqpa.github.io/blog/ios-build-without-mac-errors/)。
+
 ### flutter plugins
 
 读 `flutter pub get` 生成的 `.flutter-plugins-dependencies`，所以要先运行过 `kxbuild doctor` 或 `flutter pub get`。插件目录里有 `<插件名>.podspec` 算支持 CocoaPods，有 `<插件名>/Package.swift` 算支持 Swift Package。
@@ -49,14 +51,22 @@ path_provider_foundation  2.4.2  支持       支持
 
 ### flutter spm-link
 
-解决 `module 'xxx' not found`。先 `kxbuild doctor <工程>` 生成插件包，再运行。改两处，Mac 上 `flutter build ios` 会自动做：
+解决 `module 'xxx' not found`（引号里是插件名），以及接上包之后的 `unable to resolve module dependency: 'Flutter'`。
+
+改两处：
 
 1. Runner 工程引用 `ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage`（通过 `kxbuild project add-package`）。
 2. Runner 的 scheme 在编译前先准备 Flutter.framework。
 
+先 `kxbuild doctor <工程>` 生成插件包，再运行 `kxbuildfix flutter spm-link <工程>`。
+
+为什么要这样改见博客的[插件没有接进 iOS 工程](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程)。
+
 ### flutter spm-enable
 
-Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的插件包里没有插件。这个命令改 `packages/flutter_tools/lib/src/xcode_project.dart` 里的那一处判断，并删掉工具的缓存，下次运行 `flutter` 时会重新编译一次。
+解决 Flutter 3.50 上运行过 `spm-link` 还是报 `module 'xxx' not found`（生成的插件包里没有插件）。
+
+这个命令改 Flutter SDK 里 `packages/flutter_tools/lib/src/xcode_project.dart` 的一处判断，并删掉工具的缓存，下次运行 `flutter` 时会重新编译一次。为什么要这样改见博客的[Flutter 3.50 的插件包是空的](https://iosxqpa.github.io/blog/flutter-apps-without-mac/#flutter-350-的插件包是空的)。
 
 - 不写目录就用当前 `flutter` 命令所在的 SDK；每个 Flutter 版本只用运行一次。
 - 改完后重新 `kxbuild doctor <工程>`，再运行 `kxbuildfix flutter spm-link`。
@@ -71,21 +81,25 @@ Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的插件�
 
 ### flutter sh-to-bash
 
-解决 `cargokit/build_pod.sh: 40: Syntax error: "(" unexpected`。带 Rust 的插件多半用 cargokit 编译，它的脚本是写给 bash 的，调用时写的是 `sh "xxx.sh"`。Mac 上 `/bin/sh` 运行的就是 bash，所以这不是项目写错了；Ubuntu 上 `/usr/bin/sh` 指向 dash，不认 bash 的写法。
+解决 `cargokit/build_pod.sh: 40: Syntax error: "(" unexpected`。
 
-更简单的办法是让这台电脑的 `sh` 也指向 bash，项目不用改，这个命令也就用不着了：
+在工程的每个 iOS 插件里找 podspec 和 `cargokit/build_pod.sh`，把 `sh "$变量/xxx.sh"` 改成 `bash "$变量/xxx.sh"`。插件在 pub 缓存里的，改的是缓存里那一份。改完重新 `pod install`。
 
-```bash
-sudo ln -sf bash /usr/bin/sh     # 换回来：sudo ln -sf dash /usr/bin/sh
-```
-
-不想动系统时用这个命令：在工程的每个 iOS 插件里找 podspec 和 `cargokit/build_pod.sh`，把 `sh "$变量/xxx.sh"` 改成 `bash "$变量/xxx.sh"`。插件在 pub 缓存里的，改的是缓存里那一份。改完重新 `pod install`。
+用不着这个命令的办法：让这台电脑的 `sh` 指向 bash（`sudo ln -sf bash /usr/bin/sh`，换回来是 `sudo ln -sf dash /usr/bin/sh`），项目不用改。为什么见博客的[Ubuntu 上的 sh 不是 bash](https://iosxqpa.github.io/blog/ios-build-without-mac-errors/#ubuntu-上的-sh-不是-bash)。
 
 ### appcaps
 
 查看、移除 iOS App 的扩展（小组件、分享扩展、Watch App 等）和能力（entitlements）。
 
 工程可以给 `.xcodeproj`、`.xcworkspace`，或含 `ios/` 的 Flutter 目录。工程设置通过 `kxbuild project settings dump` 读取。
+
+`rm-cap` 解决签名时的 `Provisioning profile "dev" doesn't include the App Groups capability.`：
+
+```bash
+kxbuildfix appcaps rm-cap <工程> --all
+```
+
+为什么要去掉见博客的[能力要去掉](https://iosxqpa.github.io/blog/ios-build-without-mac-errors/#能力要去掉)。
 
 ipa 的能力由签名时的描述文件决定，`kxsign sign` 会按描述文件重写，所以 `rm-cap` 只改工程；要去掉 ipa 的某项能力，换一个没有这项能力的描述文件重新签。
 
@@ -95,13 +109,7 @@ ipa 的能力由签名时的描述文件决定，`kxsign sign` 会按描述文�
 
 pixez-flutter 是处理得当的例子：App Group 只给桌面小组件和主 App 共享数据，代码里拿不到共享目录就跳过。签名丢掉 App Group 后主 App 一切正常，小组件是黑的；把小组件扩展删掉，App 照常用，只是没有小组件。
 
-LocalSend 是「少一个功能」的例子：它声明了 App Group、推送、组播三项，全部去掉后（`kxbuildfix appcaps rm-cap <工程> --all`）实测：
-
-| 去掉的能力 | 它管什么 | 实测 |
-|---|---|---|
-| 组播 | 自动发现附近设备 | 照样能发现设备、能发送：作者另写了一条不靠组播的路（按 IP 逐个探测） |
-| 推送 | 声明了，代码里没找到在用 | 没影响 |
-| App Group | 分享扩展把文件交给主 App | 在相册里选图「分享到 LocalSend」不能用了；在 App 里直接选文件发送正常 |
+LocalSend 是「少一个功能」的例子，三项能力全去掉后的实测见博客的[能力要去掉](https://iosxqpa.github.io/blog/ios-build-without-mac-errors/#能力要去掉)。
 
 反过来，数据库放在 App Group 目录里、启动时就打开，或者用 `!`、`fatalError` 处理拿不到的情况，去掉后就会崩。删之前先 `ls` 看清楚有什么，删之后装上把功能点一遍。
 

@@ -207,8 +207,9 @@ func rmCapCmd() *cobra.Command {
   siri                com.apple.developer.siri
 --all 删掉全部能力。默认改所有 target，--target 只改指定的（可以写多次）。
 
-只改工程。ipa 里的能力由签名时的描述文件决定，kxsign 签名时会按描述文件重写，
-所以要去掉 ipa 的能力，换一个没有这项能力的描述文件重新签就行。`,
+只改工程；要去掉 ipa 的能力，换一个没有这项能力的描述文件重新签。
+
+见 https://iosxqpa.github.io/blog/ios-build-without-mac-errors/#能力要去掉`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !isProjectPath(args[0]) {

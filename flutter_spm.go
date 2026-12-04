@@ -22,11 +22,13 @@ func flutterSpmLinkCmd() *cobra.Command {
 		Short: "把 Flutter 生成的插件 Swift 包接进 iOS 工程",
 		Long: `把 Flutter 生成的插件 Swift 包接进 iOS 工程，解决 module 'xxx' not found。
 
-做两处改动（Mac 上 flutter build ios 会自动做）：
+做两处改动：
   1. Runner 工程引用 ios/Flutter/ephemeral/Packages/` + pluginPackage + `
-  2. Runner 的 scheme 在编译前先准备 Flutter.framework（插件的 Swift 包要 import Flutter）
+  2. Runner 的 scheme 在编译前先准备 Flutter.framework
 
-先运行 kxbuild doctor 生成这个包，再运行本命令。`,
+先运行 kxbuild doctor 生成这个包，再运行本命令。
+
+见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/#插件没有接进-ios-工程`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := projectArg(args)
@@ -108,14 +110,14 @@ func flutterSpmEnableCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "spm-enable [Flutter SDK 目录]",
 		Short: "改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包",
-		Long: `改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包。
+		Long: `改 Flutter SDK，让它在 Windows、Linux 上也把插件放进 Swift 包，解决 Flutter 3.50 上 spm-link 之后还报 module 'xxx' not found。
 
-Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的 ` + pluginPackage + ` 里没有插件，
-接上包后还是报 module 'xxx' not found。本命令改 Flutter 工具里的那一处判断，并让工具下次运行时重新编译。
-
+改 Flutter 工具里的一处判断，并让工具下次运行时重新编译。
 不写目录就用当前 flutter 命令所在的 SDK。每个 Flutter 版本只用运行一次。
 改完后重新 kxbuild doctor，再运行 kxbuildfix flutter spm-link。
-还原：在 SDK 目录里 git checkout ` + xcodeProjectDart,
+还原：在 SDK 目录里 git checkout ` + xcodeProjectDart + `
+
+见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/#flutter-350-的插件包是空的`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sdk := ""

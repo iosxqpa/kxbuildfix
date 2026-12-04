@@ -18,11 +18,9 @@ func flutterSdkPathCmd() *cobra.Command {
 		Short: "让工程里记的 Flutter SDK 路径跟上当前的 flutter",
 		Long: `让工程里记的 Flutter SDK 路径（FLUTTER_ROOT）跟上当前的 flutter。
 
-工程的 ios/Flutter/Generated.xcconfig 等三个生成文件里记着 FLUTTER_ROOT，编译时实际用的是它指的那个 SDK。
-换了 Flutter 版本后重新 flutter pub get（kxbuild doctor 也是它）不一定会改：Flutter 只比时间，
-这些文件比当前 Flutter 工具的编译时间新就不重写，不看里面的路径对不对。
-
-本命令比较两者，不一样就删掉 Generated.xcconfig 再运行 flutter pub get，三个文件会一起重新生成。`,
+比较工程的 ios/Flutter/Generated.xcconfig 里记的 FLUTTER_ROOT 和当前 flutter 所在的 SDK，
+不一样就删掉 Generated.xcconfig 再运行 flutter pub get，三个生成文件会一起重新生成。
+换了 Flutter 版本后运行。`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root, err := projectArg(args)
