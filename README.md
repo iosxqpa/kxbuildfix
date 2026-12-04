@@ -71,9 +71,15 @@ Flutter 3.50.0 发现没装 Xcode 就不启用 Swift Package，生成的插件�
 
 ### flutter sh-to-bash
 
-解决 `cargokit/build_pod.sh: 40: Syntax error: "(" unexpected`。带 Rust 的插件多半用 cargokit 编译，它的 podspec 和 `build_pod.sh` 里写的是 `sh "xxx.sh"`，脚本里却用了 bash 才有的写法。Mac 上 `sh` 就是 bash，Ubuntu 上 `sh` 是 dash。
+解决 `cargokit/build_pod.sh: 40: Syntax error: "(" unexpected`。带 Rust 的插件多半用 cargokit 编译，它的脚本是写给 bash 的，调用时写的是 `sh "xxx.sh"`。Mac 上 `/bin/sh` 运行的就是 bash，所以这不是项目写错了；Ubuntu 上 `/usr/bin/sh` 指向 dash，不认 bash 的写法。
 
-这个命令在工程的每个 iOS 插件里找 podspec 和 `cargokit/build_pod.sh`，把 `sh "$变量/xxx.sh"` 改成 `bash "$变量/xxx.sh"`。插件在 pub 缓存里的，改的是缓存里那一份。改完重新 `pod install`。
+更简单的办法是让这台电脑的 `sh` 也指向 bash，项目不用改，这个命令也就用不着了：
+
+```bash
+sudo ln -sf bash /usr/bin/sh     # 换回来：sudo ln -sf dash /usr/bin/sh
+```
+
+不想动系统时用这个命令：在工程的每个 iOS 插件里找 podspec 和 `cargokit/build_pod.sh`，把 `sh "$变量/xxx.sh"` 改成 `bash "$变量/xxx.sh"`。插件在 pub 缓存里的，改的是缓存里那一份。改完重新 `pod install`。
 
 ### appcaps
 
