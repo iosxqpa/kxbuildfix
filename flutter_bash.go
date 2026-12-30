@@ -74,7 +74,7 @@ func pluginPaths(root string) ([]string, error) {
 	file := filepath.Join(root, ".flutter-plugins-dependencies")
 	data, err := os.ReadFile(file)
 	if err != nil {
-		return nil, fmt.Errorf("读不了 %s，先运行 kxbuild doctor %s", file, root)
+		return nil, fmt.Errorf("读不了 %s，先运行 kxapp doctor %s", file, root)
 	}
 	var deps struct {
 		Plugins struct {

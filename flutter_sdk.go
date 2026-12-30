@@ -93,7 +93,7 @@ func syncSdkPath(root string, checkOnly bool) error {
 
 func orNone(s string) string {
 	if s == "" {
-		return "（还没有，先运行 kxbuild doctor）"
+		return "（还没有，先运行 kxapp doctor）"
 	}
 	return s
 }

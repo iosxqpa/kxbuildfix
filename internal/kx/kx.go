@@ -1,4 +1,4 @@
-// Package kx locates the kxbuild tools.
+// Package kx locates the kxapp tools.
 package kx
 
 import (
@@ -6,14 +6,14 @@ import (
 	"os/exec"
 )
 
-// Build returns the kxbuild executable: $KXBUILD, then PATH. When neither has
+// Build returns the kxapp executable: $KXAPP, then PATH. When neither has
 // it, the bare name is returned so that running it reports "not found".
 func Build() string {
-	if p := os.Getenv("KXBUILD"); p != "" {
+	if p := os.Getenv("KXAPP"); p != "" {
 		return p
 	}
-	if p, err := exec.LookPath("kxbuild"); err == nil {
+	if p, err := exec.LookPath("kxapp"); err == nil {
 		return p
 	}
-	return "kxbuild"
+	return "kxapp"
 }

@@ -15,11 +15,11 @@ func flutterCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "flutter",
 		Short: "Flutter 工程",
-		Long: `Flutter 工程的检查和修复，让它能在 Windows、Linux 上用 kxbuild 编译 iOS。
+		Long: `Flutter 工程的检查和修复，让它能在 Windows、Linux 上用 kxapp 编译 iOS。
 
 报错和原因见 https://iosxqpa.github.io/blog/flutter-apps-without-mac/`,
 	}
-	// spm-link、spm-enable 已废弃：kxbuild 1.0.2026120416 起 doctor 自己会做，代码留在 flutter_spm.go，不再注册
+	// spm-link、spm-enable 已废弃：kxapp 1.0.2026120416 起 doctor 自己会做，代码留在 flutter_spm.go，不再注册
 	cmd.AddCommand(flutterPluginsCmd(), flutterSdkPathCmd(), flutterShToBashCmd())
 	return cmd
 }

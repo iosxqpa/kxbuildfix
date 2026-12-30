@@ -93,7 +93,7 @@ type settingsDump struct {
 	} `json:"resolved"`
 }
 
-// listTargets reads the project's targets through `kxbuild project settings
+// listTargets reads the project's targets through `kxapp project settings
 // dump`, taking bundle ID and entitlements from the given configuration.
 func listTargets(xcodeproj, config string) ([]Target, error) {
 	cmd := exec.Command(kx.Build(), "project", "settings", "dump", xcodeproj)
@@ -101,16 +101,16 @@ func listTargets(xcodeproj, config string) ([]Target, error) {
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("kxbuild project settings dump 失败：%v\n%s", err, stderr.String())
+		return nil, fmt.Errorf("kxapp project settings dump 失败：%v\n%s", err, stderr.String())
 	}
-	// kxbuild may print warnings (e.g. a missing Pods.xcodeproj) before the JSON.
+	// kxapp may print warnings (e.g. a missing Pods.xcodeproj) before the JSON.
 	start := bytes.IndexByte(out, '{')
 	if start < 0 {
-		return nil, fmt.Errorf("kxbuild 的输出里没有 JSON：\n%s", out)
+		return nil, fmt.Errorf("kxapp 的输出里没有 JSON：\n%s", out)
 	}
 	var d settingsDump
 	if err := json.Unmarshal(out[start:], &d); err != nil {
-		return nil, fmt.Errorf("读 kxbuild 输出：%w", err)
+		return nil, fmt.Errorf("读 kxapp 输出：%w", err)
 	}
 	if config == "" {
 		config = "Release"

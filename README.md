@@ -1,6 +1,6 @@
 # kxbuildfix
 
-检查、修复开源项目，让它能在 Windows、Linux 上用 kxbuild 编译 iOS。
+检查、修复开源项目，让它能在 Windows、Linux 上用 kxapp 编译 iOS。
 
 - 一个技术栈一个命令（现在有 `flutter`），下面的子命令是这个技术栈的检查和修复，都可以重复运行，不会重复改。
 - 和技术栈无关的工具各是一个命令、一个子包（现在有 `appcaps`）。
@@ -13,7 +13,7 @@
 go build -o kxbuildfix .
 ```
 
-kxbuild 的位置先取环境变量 `$KXBUILD`，没设就在 `PATH` 里找。
+kxapp 的位置先取环境变量 `$KXAPP`，没设就在 `PATH` 里找。
 
 ## 命令
 
@@ -32,7 +32,7 @@ Flutter 工程目录不写就是当前目录。每个命令的详细说明用 `-
 
 ### flutter plugins
 
-读 `flutter pub get` 生成的 `.flutter-plugins-dependencies`，所以要先运行过 `kxbuild doctor` 或 `flutter pub get`。插件目录里有 `<插件名>.podspec` 算支持 CocoaPods，有 `<插件名>/Package.swift` 算支持 Swift Package。
+读 `flutter pub get` 生成的 `.flutter-plugins-dependencies`，所以要先运行过 `kxapp doctor` 或 `flutter pub get`。插件目录里有 `<插件名>.podspec` 算支持 CocoaPods，有 `<插件名>/Package.swift` 算支持 Swift Package。
 
 有插件不支持 CocoaPods 时退出码是 1。
 
@@ -67,7 +67,7 @@ path_provider_foundation  2.4.2  支持       支持
 
 查看、移除 iOS App 的扩展（小组件、分享扩展、Watch App 等）和能力（entitlements）。
 
-工程可以给 `.xcodeproj`、`.xcworkspace`，或含 `ios/` 的 Flutter 目录。工程设置通过 `kxbuild project settings dump` 读取。
+工程可以给 `.xcodeproj`、`.xcworkspace`，或含 `ios/` 的 Flutter 目录。工程设置通过 `kxapp project settings dump` 读取。
 
 `rm-cap` 解决签名时的 `Provisioning profile "dev" doesn't include the App Groups capability.`：
 
@@ -99,7 +99,7 @@ kxsign sign ios/build/app-release-noext.ipa
 
 ## 已废弃的命令
 
-`flutter spm-link`、`flutter spm-enable` 已经去掉：kxbuild 1.0.2026120416 起，`kxbuild doctor` 自己会做这两件事。遇到下面的报错，先把 kxbuild 更新到这个版本以上，再 `kxbuild doctor <工程>`。代码留在 `flutter_spm.go`，没有注册成命令。
+`flutter spm-link`、`flutter spm-enable` 已经去掉：kxapp 1.0.2026120416 起，`kxapp doctor` 自己会做这两件事。遇到下面的报错，先把 kxapp 更新到这个版本以上，再 `kxapp doctor <工程>`。代码留在 `flutter_spm.go`，没有注册成命令。
 
 | 原来的命令 | 原来解决什么 | 现在 |
 |---|---|---|
@@ -112,4 +112,4 @@ kxsign sign ios/build/app-release-noext.ipa
 
 - 技术栈：新建 `<技术栈>.go`，写一个返回 `*cobra.Command` 的函数，在 `main.go` 里 `root.AddCommand(...)`。
 - 独立的工具：新建子包，导出 `Cmd() *cobra.Command`，同样加进 `main.go`。
-- 找 kxbuild 用 `internal/kx`。
+- 找 kxapp 用 `internal/kx`。
